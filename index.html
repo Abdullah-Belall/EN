@@ -1,76 +1,251 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f5f7fb">
-  <title>Wordwise — Vocabulary Builder</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <div class="app-shell">
-    <aside class="sidebar">
-      <a class="brand" href="#"><span class="brand-mark">W</span><span>wordwise<small>VOCABULARY BUILDER</small></span></a>
-      <div class="side-label">LEARN</div>
-      <button class="nav-item active" data-view="dashboard"><span>⌂</span> Overview</button>
-      <button class="nav-item" data-view="practice"><span>✳</span> Practice <b class="nav-count" id="dueCount">0</b></button>
-      <button class="nav-item" data-view="dictionary"><span>▤</span> Dictionary</button>
-      <div class="side-label category-label">COLLECTIONS</div>
-      <div id="categoryNav" class="category-nav"></div>
-      <div class="sidebar-bottom"><div class="mini-tip"><span>✦</span><strong>Small steps add up.</strong><p>Review a few words every day to make them stick.</p></div><span class="version">YOUR PERSONAL WORD BANK</span></div>
-    </aside>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f7fb" />
+    <title>Wordwise — Vocabulary Builder</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#"
+          ><span class="brand-mark">W</span
+          ><span>wordwise<small>VOCABULARY BUILDER</small></span></a
+        >
+        <div class="side-label">LEARN</div>
+        <button class="nav-item active" data-view="dashboard"><span>⌂</span> Overview</button>
+        <button class="nav-item" data-view="practice">
+          <span>✳</span> Practice <b class="nav-count" id="dueCount">0</b>
+        </button>
+        <button class="nav-item" data-view="dictionary"><span>▤</span> Dictionary</button>
+        <div class="side-label category-label">COLLECTIONS</div>
+        <div id="categoryNav" class="category-nav"></div>
+        <!-- <div class="sidebar-bottom"><div class="mini-tip"><span>✦</span><strong>Small steps add up.</strong><p>Review a few words every day to make them stick.</p></div><span class="version">YOUR PERSONAL WORD BANK</span></div> -->
+      </aside>
 
-    <main class="main">
-      <header class="topbar">
-        <div><div class="eyebrow" id="dateLabel">YOUR LEARNING SPACE</div><h1 id="pageTitle">Good to see you.</h1></div>
-        <div class="top-actions"><div class="streak-pill">✦ <span id="learnedTop">0</span> learned</div><button class="avatar" aria-label="Profile">V</button></div>
-      </header>
-
-      <section class="view active" id="dashboardView">
-        <div class="hero">
-          <div class="hero-copy"><span class="hero-tag">YOUR VOCABULARY JOURNEY</span><h2>Build a stronger<br><em>word by word.</em></h2><p>Learn, practise, and remember the vocabulary that matters.</p><button class="primary-btn" data-go="practice">Start practising <span>→</span></button></div>
-          <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="book-shape"><span>Ab</span><i>✦</i></div><span class="float-word fw-one">curious</span><span class="float-word fw-two">flourish</span><span class="float-word fw-three">insight</span></div>
-        </div>
-        <div class="stats-grid">
-          <article class="stat-card"><div class="stat-icon purple">▤</div><div class="stat-number" id="totalWords">328</div><div class="stat-label">Total words</div><div class="stat-foot">In your personal dictionary</div></article>
-          <article class="stat-card"><div class="stat-icon green">✓</div><div class="stat-number" id="learnedWords">0</div><div class="stat-label">Words learned</div><div class="stat-foot">Marked as remembered</div></article>
-          <article class="stat-card"><div class="stat-icon orange">↻</div><div class="stat-number" id="remainingWords">328</div><div class="stat-label">To review</div><div class="stat-foot">Keep your progress moving</div></article>
-          <article class="stat-card"><div class="stat-icon blue">◎</div><div class="stat-number" id="progressPercent">0%</div><div class="stat-label">Overall progress</div><div class="progress-track"><span id="progressBar"></span></div></article>
-        </div>
-        <div class="section-heading"><div><div class="eyebrow">MAKE IT A HABIT</div><h3>Pick up where you left off</h3></div><button class="text-btn" data-go="dictionary">Browse all words →</button></div>
-        <div class="dashboard-bottom">
-          <article class="continue-card"><div class="continue-icon">✳</div><div><span class="card-kicker">DAILY PRACTICE</span><h3>A little practice goes a long way.</h3><p>Test your memory with words, meanings, and example sentences.</p><button class="outline-btn" data-go="practice">Practice now →</button></div></article>
-          <article class="category-card"><div class="section-heading compact"><div><div class="eyebrow">YOUR COLLECTIONS</div><h3>Explore categories</h3></div></div><div id="categoryTiles" class="category-tiles"></div></article>
-        </div>
-      </section>
-
-      <section class="view" id="dictionaryView">
-        <div class="page-intro"><div><div class="eyebrow">YOUR WORD BANK</div><h2>Dictionary</h2><p>Browse every word, its Arabic meaning, and a natural example.</p></div><div class="dictionary-total"><strong id="dictionaryCount">328</strong><span>words</span></div></div>
-        <div class="filters"><div class="search-wrap"><span>⌕</span><input id="searchInput" type="search" placeholder="Search a word, meaning, or example..."></div><select id="categoryFilter"><option value="All">All categories</option></select><select id="statusFilter"><option value="all">All words</option><option value="learned">Learned</option><option value="review">To review</option></select></div>
-        <div class="table-wrap"><table><thead><tr><th>WORD</th><th>MEANING IN AR</th><th>EXAMPLE</th><th>STATUS</th></tr></thead><tbody id="dictionaryBody"></tbody></table><div class="empty-state hidden" id="emptyState">No matching words found. Try another search.</div></div>
-        <div class="table-footer"><span id="showingCount">Showing 0 words</span><button class="text-btn" id="clearFilters">Clear filters</button></div>
-      </section>
-
-      <section class="view" id="practiceView">
-        <div class="page-intro"><div><div class="eyebrow">ACTIVE RECALL</div><h2>Practice room</h2><p>Try to remember the meaning before revealing the answer.</p></div><div class="session-counter"><span id="sessionDone">0</span><small>ANSWERED THIS SESSION</small></div></div>
-        <div class="practice-layout">
-          <div class="practice-main">
-            <div class="practice-toolbar"><div class="mode-tabs"><button class="mode-tab active" data-mode="word">Word → Meaning</button><button class="mode-tab" data-mode="sentence">Sentence → Meaning</button><button class="mode-tab" data-mode="reverse">Meaning → Word</button></div><button class="shuffle-btn" id="shuffleBtn">↻ Shuffle</button></div>
-            <div class="flashcard" id="flashcard">
-              <div class="card-topline"><span class="question-type" id="questionType">WORD MEANING</span><span class="word-position" id="wordPosition">01 / 328</span></div>
-              <div class="question-area"><div class="prompt-hint" id="promptHint">What does this word mean?</div><div class="question-text" id="questionText">obstruct</div><div class="example-line hidden" id="exampleLine"></div></div>
-              <div class="answer-area"><label for="answerInput" id="answerLabel">TYPE THE ARABIC MEANING</label><input id="answerInput" autocomplete="off" placeholder="Write your answer here..."><div class="answer-actions"><button class="primary-btn" id="checkBtn">Check answer <span>→</span></button><button class="text-btn" id="revealBtn">Reveal answer</button></div><div class="feedback hidden" id="feedback"></div></div>
-              <div class="card-bottom"><span>Take your time. Understanding matters more than speed.</span><button id="nextBtn" class="next-btn hidden">Next word →</button></div>
-            </div>
-            <div class="self-rating hidden" id="selfRating"><span>Did you remember it?</span><button class="rating-btn missed" data-rating="missed">Need more practice</button><button class="rating-btn remembered" data-rating="remembered">I knew it ✓</button></div>
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <div class="eyebrow" id="dateLabel">YOUR LEARNING SPACE</div>
+            <h1 id="pageTitle">Good to see you.</h1>
           </div>
-          <aside class="practice-side"><div class="side-progress"><div class="eyebrow">SESSION PROGRESS</div><div class="big-progress"><strong id="sessionProgress">0</strong><span> / 10</span></div><div class="progress-track"><span id="sessionBar"></span></div><p>Complete a short set of 10 words.</p></div><div class="practice-tip"><span>✦ QUICK TIP</span><p>Say the meaning aloud, then create your own sentence. Active recall helps move vocabulary into long-term memory.</p></div><button class="reset-btn" id="restartSession">Restart this session</button></aside>
-        </div>
-      </section>
-      <footer>WORDWISE <span>·</span> YOUR PERSONAL VOCABULARY WORKSPACE</footer>
-    </main>
-  </div>
-  <script src="words.js"></script><script src="app.js"></script>
-</body></html>
+          <div class="top-actions">
+            <div class="streak-pill">✦ <span id="learnedTop">0</span> learned</div>
+            <button class="avatar" aria-label="Profile">V</button>
+          </div>
+        </header>
+
+        <section class="view active" id="dashboardView">
+          <div class="hero">
+            <div class="hero-copy">
+              <span class="hero-tag">YOUR VOCABULARY JOURNEY</span>
+              <h2>Build a stronger<br /><em>word by word.</em></h2>
+              <p>Learn, practise, and remember the vocabulary that matters.</p>
+              <button class="primary-btn" data-go="practice">
+                Start practising <span>→</span>
+              </button>
+            </div>
+            <div class="hero-art" aria-hidden="true">
+              <div class="orbit orbit-one"></div>
+              <div class="orbit orbit-two"></div>
+              <div class="book-shape"><span>Ab</span><i>✦</i></div>
+              <span class="float-word fw-one">curious</span
+              ><span class="float-word fw-two">flourish</span
+              ><span class="float-word fw-three">insight</span>
+            </div>
+          </div>
+          <div class="stats-grid">
+            <article class="stat-card">
+              <div class="stat-icon purple">▤</div>
+              <div class="stat-number" id="totalWords">328</div>
+              <div class="stat-label">Total words</div>
+              <div class="stat-foot">In your personal dictionary</div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-icon green">✓</div>
+              <div class="stat-number" id="learnedWords">0</div>
+              <div class="stat-label">Words learned</div>
+              <div class="stat-foot">Marked as remembered</div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-icon orange">↻</div>
+              <div class="stat-number" id="remainingWords">328</div>
+              <div class="stat-label">To review</div>
+              <div class="stat-foot">Keep your progress moving</div>
+            </article>
+            <article class="stat-card">
+              <div class="stat-icon blue">◎</div>
+              <div class="stat-number" id="progressPercent">0%</div>
+              <div class="stat-label">Overall progress</div>
+              <div class="progress-track"><span id="progressBar"></span></div>
+            </article>
+          </div>
+          <div class="section-heading">
+            <div>
+              <div class="eyebrow">MAKE IT A HABIT</div>
+              <h3>Pick up where you left off</h3>
+            </div>
+            <button class="text-btn" data-go="dictionary">Browse all words →</button>
+          </div>
+          <div class="dashboard-bottom">
+            <article class="continue-card">
+              <div class="continue-icon">✳</div>
+              <div>
+                <span class="card-kicker">DAILY PRACTICE</span>
+                <h3>A little practice goes a long way.</h3>
+                <p>Test your memory with words, meanings, and example sentences.</p>
+                <button class="outline-btn" data-go="practice">Practice now →</button>
+              </div>
+            </article>
+            <article class="category-card">
+              <div class="section-heading compact">
+                <div>
+                  <div class="eyebrow">YOUR COLLECTIONS</div>
+                  <h3>Explore categories</h3>
+                </div>
+              </div>
+              <div id="categoryTiles" class="category-tiles"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="view" id="dictionaryView">
+          <div class="page-intro">
+            <div>
+              <div class="eyebrow">YOUR WORD BANK</div>
+              <h2>Dictionary</h2>
+              <p>Browse every word, its Arabic meaning, and a natural example.</p>
+            </div>
+            <div class="dictionary-total">
+              <strong id="dictionaryCount">328</strong><span>words</span>
+            </div>
+          </div>
+          <div class="filters">
+            <div class="search-wrap">
+              <span>⌕</span
+              ><input
+                id="searchInput"
+                type="search"
+                placeholder="Search a word, meaning, or example..."
+              />
+            </div>
+            <select id="categoryFilter">
+              <option value="All">All categories</option></select
+            ><select id="statusFilter">
+              <option value="all">All words</option>
+              <option value="learned">Learned</option>
+              <option value="review">To review</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>WORD</th>
+                  <th>MEANING IN AR</th>
+                  <th>EXAMPLE</th>
+                  <th>STATUS</th>
+                </tr>
+              </thead>
+              <tbody id="dictionaryBody"></tbody>
+            </table>
+            <div class="empty-state hidden" id="emptyState">
+              No matching words found. Try another search.
+            </div>
+          </div>
+          <div class="table-footer">
+            <span id="showingCount">Showing 0 words</span
+            ><button class="text-btn" id="clearFilters">Clear filters</button>
+          </div>
+        </section>
+
+        <section class="view" id="practiceView">
+          <div class="page-intro">
+            <div>
+              <div class="eyebrow">ACTIVE RECALL</div>
+              <h2>Practice room</h2>
+              <p>Try to remember the meaning before revealing the answer.</p>
+            </div>
+            <div class="session-counter">
+              <span id="sessionDone">0</span><small>ANSWERED THIS SESSION</small>
+            </div>
+          </div>
+          <div class="practice-layout">
+            <div class="practice-main">
+              <div class="practice-toolbar">
+                <div class="mode-tabs">
+                  <button class="mode-tab active" data-mode="word">Word → Meaning</button
+                  ><button class="mode-tab" data-mode="sentence">Sentence → Meaning</button
+                  ><button class="mode-tab" data-mode="reverse">Meaning → Word</button>
+                </div>
+                <button class="shuffle-btn" id="shuffleBtn">↻ Shuffle</button>
+              </div>
+              <div class="flashcard" id="flashcard">
+                <div class="card-topline">
+                  <span class="question-type" id="questionType">WORD MEANING</span
+                  ><span class="word-position" id="wordPosition">01 / 328</span>
+                </div>
+                <div class="question-area">
+                  <div class="prompt-hint" id="promptHint">What does this word mean?</div>
+                  <div class="question-text" id="questionText">obstruct</div>
+                  <div class="example-line hidden" id="exampleLine"></div>
+                </div>
+                <div class="answer-area">
+                  <label for="answerInput" id="answerLabel">TYPE THE ARABIC MEANING</label
+                  ><input
+                    id="answerInput"
+                    autocomplete="off"
+                    placeholder="Write your answer here..."
+                  />
+                  <div class="answer-actions">
+                    <button class="primary-btn" id="checkBtn">Check answer <span>→</span></button
+                    ><button class="text-btn" id="revealBtn">Reveal answer</button>
+                  </div>
+                  <div class="feedback hidden" id="feedback"></div>
+                </div>
+                <div class="card-bottom">
+                  <span>Take your time. Understanding matters more than speed.</span
+                  ><button id="nextBtn" class="next-btn hidden">Next word →</button>
+                </div>
+              </div>
+              <div class="self-rating hidden" id="selfRating">
+                <span>Did you remember it?</span
+                ><button class="rating-btn missed" data-rating="missed">Need more practice</button
+                ><button class="rating-btn remembered" data-rating="remembered">I knew it ✓</button>
+              </div>
+            </div>
+            <aside class="practice-side">
+              <div class="side-progress">
+                <div class="eyebrow">SESSION PROGRESS</div>
+                <div class="big-progress">
+                  <strong id="sessionProgress">0</strong><span> / 10</span>
+                </div>
+                <div class="progress-track"><span id="sessionBar"></span></div>
+                <p>Complete a short set of 10 words.</p>
+              </div>
+              <div class="practice-tip">
+                <span>✦ QUICK TIP</span>
+                <p>
+                  Say the meaning aloud, then create your own sentence. Active recall helps move
+                  vocabulary into long-term memory.
+                </p>
+              </div>
+              <button class="reset-btn" id="restartSession">Restart this session</button>
+            </aside>
+          </div>
+        </section>
+        <footer>WORDWISE <span>·</span> YOUR PERSONAL VOCABULARY WORKSPACE</footer>
+      </main>
+    </div>
+    <script src="words.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
