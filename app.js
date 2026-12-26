@@ -2,10 +2,14 @@ const WORDS = WORD_DATA;
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const STORAGE_KEY = 'wordwise-progress-v1';
+const SPELLING_KEY = 'wordwise-spelling-marks-v1';
 let progress = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+let letterMarks = JSON.parse(localStorage.getItem(SPELLING_KEY) || '{}');
 let currentView = 'dashboard', activeCategory = 'All', mode = 'word', queue = [], index = 0, sessionDone = 0, answered = false, currentWord = null;
+let letterMenuTarget = null;
 const hiddenCols = { word: false, meaning: false };
 const revealedCells = { word: new Set(), meaning: new Set() };
+const MARK_LABELS = { silent: 'Silent letter', double: 'Double letter', tricky: 'Tricky spelling' };
 const categories = [...new Set(WORDS.map(w => w.category))].sort();
 const learned = () => WORDS.filter(w => progress[w.word]?.learned).length;
 function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(progress));updateStats();}
@@ -29,6 +33,52 @@ function buildCategories(){
  $('#categoryTiles').innerHTML=categories.slice(0,6).map(c=>`<button class="category-tile" data-category="${c}"><strong>${c}</strong><small>${WORDS.filter(w=>w.category===c).length} words</small></button>`).join('');
  $$('[data-category]').forEach(b=>b.addEventListener('click',()=>{activeCategory=b.dataset.category;$('#categoryFilter').value=activeCategory;setView('dictionary');}));
 }
+function saveLetterMarks(){localStorage.setItem(SPELLING_KEY,JSON.stringify(letterMarks));}
+function wordHtml(word){
+ return `<span class="spell-word">${[...word].map((ch,i)=>{
+  if(!/[A-Za-z]/.test(ch)) return `<span class="spell-gap">${escapeHtml(ch)}</span>`;
+  const mark=letterMarks[word]?.[i]||'';
+  const markClass=mark?` is-${mark}`:'';
+  const title=mark?`${MARK_LABELS[mark]} — tap to change`:`Tap to mark letter ${ch}`;
+  return `<button type="button" class="spell-letter${markClass}" data-letter-word="${escapeAttr(word)}" data-letter-index="${i}" title="${escapeAttr(title)}" aria-label="${escapeAttr(title)}">${escapeHtml(ch)}</button>`;
+ }).join('')}</span>`;
+}
+function closeLetterMenu(){
+ const menu=$('#letterMenu');
+ if(!menu)return;
+ menu.classList.add('hidden');
+ letterMenuTarget=null;
+}
+function openLetterMenu(btn){
+ const menu=$('#letterMenu'), word=btn.dataset.letterWord, index=Number(btn.dataset.letterIndex), ch=btn.textContent, current=letterMarks[word]?.[index]||'';
+ letterMenuTarget={word,index,btn};
+ $('#letterMenuChar').textContent=ch;
+ $$('#letterMenu [data-letter-mark]').forEach(item=>{
+  const mark=item.dataset.letterMark;
+  item.classList.toggle('is-active', mark===current && mark!=='');
+  item.setAttribute('aria-checked', String(mark===current && mark!==''));
+ });
+ menu.classList.remove('hidden');
+ const rect=btn.getBoundingClientRect(), mw=menu.offsetWidth, mh=menu.offsetHeight;
+ let left=rect.left, top=rect.bottom+6;
+ if(left+mw>window.innerWidth-8) left=window.innerWidth-mw-8;
+ if(left<8) left=8;
+ if(top+mh>window.innerHeight-8) top=rect.top-mh-6;
+ if(top<8) top=8;
+ menu.style.left=left+'px';
+ menu.style.top=top+'px';
+}
+function applyLetterMark(mark){
+ if(!letterMenuTarget)return;
+ const {word,index}=letterMenuTarget;
+ letterMarks[word]=letterMarks[word]||{};
+ if(!mark || letterMarks[word][index]===mark) delete letterMarks[word][index];
+ else letterMarks[word][index]=mark;
+ if(!Object.keys(letterMarks[word]).length) delete letterMarks[word];
+ saveLetterMarks();
+ closeLetterMenu();
+ if(currentView==='dictionary') renderDictionary();
+}
 function cellHtml(col, key, content, attrs=''){
  if(!hiddenCols[col]) return `<td${attrs}>${content}</td>`;
  if(revealedCells[col].has(key)){
@@ -51,13 +101,14 @@ function renderDictionary(){
  const list=WORDS.filter(w=>(cat==='All'||w.category===cat)&&(activeCategory==='All'||cat!=='All'||w.category===activeCategory)&&(!q||[w.word,w.meaning,w.example,w.category].join(' ').toLowerCase().includes(q))&&(status==='all'||(status==='learned'?!!progress[w.word]?.learned:!progress[w.word]?.learned)));
  $('#dictionaryBody').innerHTML=list.map(w=>{
   const key=w.word;
-  return `<tr>${cellHtml('word',key,escapeHtml(w.word))}${cellHtml('meaning',key,escapeHtml(w.meaning),' dir="rtl"')}<td>${escapeHtml(w.example)}</td><td><span class="status-chip ${progress[w.word]?.learned?'learned':''}">${progress[w.word]?.learned?'Learned':'To review'}</span><button class="mark-btn" data-mark="${escapeAttr(w.word)}">${progress[w.word]?.learned?'Undo':'✓ Mark'}</button></td></tr>`;
+  return `<tr>${cellHtml('word',key,wordHtml(w.word))}${cellHtml('meaning',key,escapeHtml(w.meaning),' dir="rtl"')}<td>${escapeHtml(w.example)}</td><td><span class="status-chip ${progress[w.word]?.learned?'learned':''}">${progress[w.word]?.learned?'Learned':'To review'}</span><button class="mark-btn" data-mark="${escapeAttr(w.word)}">${progress[w.word]?.learned?'Undo':'✓ Mark'}</button></td></tr>`;
  }).join('');
  $('#emptyState').classList.toggle('hidden',list.length>0);$('#showingCount').textContent=`Showing ${list.length} of ${WORDS.length} words`;
  syncColHideButtons();
  $$('[data-mark]').forEach(b=>b.addEventListener('click',()=>{const word=b.dataset.mark;progress[word]=progress[word]||{};progress[word].learned=!progress[word].learned;save();renderDictionary();}));
  $$('[data-reveal-cell]').forEach(b=>b.addEventListener('click',()=>{revealedCells[b.dataset.revealCell].add(b.dataset.key);renderDictionary();}));
  $$('[data-hide-cell]').forEach(b=>b.addEventListener('click',()=>{revealedCells[b.dataset.hideCell].delete(b.dataset.key);renderDictionary();}));
+ closeLetterMenu();
 }
 function startSession(){
  const pool=activeCategory==='All'?WORDS:WORDS.filter(w=>w.category===activeCategory);
@@ -111,4 +162,19 @@ $('#checkBtn').addEventListener('click',()=>checkAnswer());$('#revealBtn').addEv
 $$('[data-rating]').forEach(b=>b.addEventListener('click',()=>rate(b.dataset.rating)));
 $$('.mode-tab').forEach(b=>b.addEventListener('click',()=>{$$('.mode-tab').forEach(x=>x.classList.toggle('active',x===b));mode=b.dataset.mode;startSession();}));
 $('#shuffleBtn').addEventListener('click',startSession);$('#restartSession').addEventListener('click',startSession);
+$('#dictionaryBody').addEventListener('click',e=>{
+ const letter=e.target.closest('.spell-letter');
+ if(!letter)return;
+ e.preventDefault();
+ e.stopPropagation();
+ openLetterMenu(letter);
+});
+$$('#letterMenu [data-letter-mark]').forEach(item=>item.addEventListener('click',e=>{
+ e.stopPropagation();
+ applyLetterMark(item.dataset.letterMark);
+}));
+document.addEventListener('click',e=>{if(!e.target.closest('#letterMenu')&&!e.target.closest('.spell-letter'))closeLetterMenu();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLetterMenu();});
+window.addEventListener('resize',closeLetterMenu);
+window.addEventListener('scroll',closeLetterMenu,true);
 buildCategories();updateStats();$('#dateLabel').textContent=new Intl.DateTimeFormat('en',{weekday:'long',month:'long',day:'numeric'}).format(new Date()).toUpperCase();
