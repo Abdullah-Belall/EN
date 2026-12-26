@@ -34,14 +34,80 @@ function buildCategories(){
  $$('[data-category]').forEach(b=>b.addEventListener('click',()=>{activeCategory=b.dataset.category;$('#categoryFilter').value=activeCategory;setView('dictionary');}));
 }
 function saveLetterMarks(){localStorage.setItem(SPELLING_KEY,JSON.stringify(letterMarks));}
+function speakText(word){return String(word).replace(/[()]/g,' ').replace(/\s+/g,' ').trim();}
+function pickEnglishVoice(){
+ const voices=window.speechSynthesis?speechSynthesis.getVoices():[];
+ return voices.find(v=>/^en-GB/i.test(v.lang))||voices.find(v=>/^en-US/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang))||null;
+}
+function setListenButtonsSpeaking(word, speaking){
+ $$('[data-listen]').forEach(btn=>{
+  const on=speaking && btn.dataset.listen===word;
+  btn.classList.toggle('is-speaking', on);
+  btn.setAttribute('aria-pressed', String(on));
+ });
+}
+function listenWord(word){
+ if(!window.speechSynthesis){alert('Listen is not available in this browser.');return;}
+ const text=speakText(word);
+ if(!text)return;
+ speechSynthesis.cancel();
+ const utter=new SpeechSynthesisUtterance(text);
+ utter.lang='en-GB';
+ utter.rate=0.92;
+ const voice=pickEnglishVoice();
+ if(voice){utter.voice=voice;utter.lang=voice.lang;}
+ utter.onstart=()=>setListenButtonsSpeaking(word,true);
+ utter.onend=utter.onerror=()=>setListenButtonsSpeaking(word,false);
+ setTimeout(()=>speechSynthesis.speak(utter),0);
+}
+function fallbackCopy(text){
+ const area=document.createElement('textarea');
+ area.value=text;
+ area.setAttribute('readonly','');
+ area.style.position='fixed';
+ area.style.left='-9999px';
+ document.body.appendChild(area);
+ area.select();
+ const ok=document.execCommand('copy');
+ area.remove();
+ return ok;
+}
+async function copyWord(word){
+ const text=String(word);
+ try{
+  if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+  else if(!fallbackCopy(text)) throw new Error('copy failed');
+  markCopied(word);
+ }catch(_){
+  if(fallbackCopy(text)) markCopied(word);
+  else alert('Copy is not available in this browser.');
+ }
+}
+function markCopied(word){
+ $$('[data-copy]').forEach(btn=>{
+  const on=btn.dataset.copy===word;
+  btn.classList.toggle('is-copied', on);
+  btn.title=on?'Copied':'Copy';
+  btn.setAttribute('aria-label', on?`Copied ${btn.dataset.copy}`:`Copy ${btn.dataset.copy}`);
+ });
+ clearTimeout(markCopied.timer);
+ markCopied.timer=setTimeout(()=>{
+  $$('[data-copy]').forEach(btn=>{
+   btn.classList.remove('is-copied');
+   btn.title='Copy';
+   btn.setAttribute('aria-label', `Copy ${btn.dataset.copy}`);
+  });
+ },1400);
+}
 function wordHtml(word){
- return `<span class="spell-word">${[...word].map((ch,i)=>{
+ const letters=`<span class="spell-word">${[...word].map((ch,i)=>{
   if(!/[A-Za-z]/.test(ch)) return `<span class="spell-gap">${escapeHtml(ch)}</span>`;
   const mark=letterMarks[word]?.[i]||'';
   const markClass=mark?` is-${mark}`:'';
   const title=mark?`${MARK_LABELS[mark]} — tap to change`:`Tap to mark letter ${ch}`;
   return `<button type="button" class="spell-letter${markClass}" data-letter-word="${escapeAttr(word)}" data-letter-index="${i}" title="${escapeAttr(title)}" aria-label="${escapeAttr(title)}">${escapeHtml(ch)}</button>`;
  }).join('')}</span>`;
+ return `<span class="word-with-listen">${letters}<button type="button" class="listen-btn" data-listen="${escapeAttr(word)}" title="Listen" aria-label="Listen to ${escapeAttr(word)}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a3.5 3.5 0 0 0-1.8-3.1v6.2A3.5 3.5 0 0 0 16.5 12zm0-7.5v2.1a6 6 0 0 1 0 10.8v2.1a8 8 0 0 0 0-15z"/></svg></button><button type="button" class="copy-btn" data-copy="${escapeAttr(word)}" title="Copy" aria-label="Copy ${escapeAttr(word)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2zm2 0h6a2 2 0 0 1 2 2v6h2V5h-8v2zM6 9v10h8V9H6z"/></svg></button></span>`;
 }
 function closeLetterMenu(){
  const menu=$('#letterMenu');
@@ -163,6 +229,22 @@ $$('[data-rating]').forEach(b=>b.addEventListener('click',()=>rate(b.dataset.rat
 $$('.mode-tab').forEach(b=>b.addEventListener('click',()=>{$$('.mode-tab').forEach(x=>x.classList.toggle('active',x===b));mode=b.dataset.mode;startSession();}));
 $('#shuffleBtn').addEventListener('click',startSession);$('#restartSession').addEventListener('click',startSession);
 $('#dictionaryBody').addEventListener('click',e=>{
+ const listen=e.target.closest('[data-listen]');
+ if(listen){
+  e.preventDefault();
+  e.stopPropagation();
+  closeLetterMenu();
+  listenWord(listen.dataset.listen);
+  return;
+ }
+ const copy=e.target.closest('[data-copy]');
+ if(copy){
+  e.preventDefault();
+  e.stopPropagation();
+  closeLetterMenu();
+  copyWord(copy.dataset.copy);
+  return;
+ }
  const letter=e.target.closest('.spell-letter');
  if(!letter)return;
  e.preventDefault();
@@ -173,7 +255,21 @@ $$('#letterMenu [data-letter-mark]').forEach(item=>item.addEventListener('click'
  e.stopPropagation();
  applyLetterMark(item.dataset.letterMark);
 }));
-document.addEventListener('click',e=>{if(!e.target.closest('#letterMenu')&&!e.target.closest('.spell-letter'))closeLetterMenu();});
+$('#letterMenu [data-letter-listen]').addEventListener('click',e=>{
+ e.stopPropagation();
+ if(!letterMenuTarget)return;
+ const word=letterMenuTarget.word;
+ closeLetterMenu();
+ listenWord(word);
+});
+$('#letterMenu [data-letter-copy]').addEventListener('click',e=>{
+ e.stopPropagation();
+ if(!letterMenuTarget)return;
+ const word=letterMenuTarget.word;
+ closeLetterMenu();
+ copyWord(word);
+});
+document.addEventListener('click',e=>{if(!e.target.closest('#letterMenu')&&!e.target.closest('.spell-letter')&&!e.target.closest('[data-listen]')&&!e.target.closest('[data-copy]'))closeLetterMenu();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLetterMenu();});
 window.addEventListener('resize',closeLetterMenu);
 window.addEventListener('scroll',closeLetterMenu,true);
