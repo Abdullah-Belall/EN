@@ -64,40 +64,56 @@ function fallbackCopy(text){
  const area=document.createElement('textarea');
  area.value=text;
  area.setAttribute('readonly','');
- area.style.position='fixed';
- area.style.left='-9999px';
+ area.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
  document.body.appendChild(area);
+ area.focus();
  area.select();
- const ok=document.execCommand('copy');
+ area.setSelectionRange(0,text.length);
+ let ok=false;
+ try{ok=document.execCommand('copy');}catch(_){}
  area.remove();
  return ok;
 }
 async function copyWord(word){
  const text=String(word);
+ markCopied(word);
  try{
   if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
   else if(!fallbackCopy(text)) throw new Error('copy failed');
-  markCopied(word);
  }catch(_){
-  if(fallbackCopy(text)) markCopied(word);
-  else alert('Copy is not available in this browser.');
+  if(!fallbackCopy(text)){
+   markCopied('');
+   alert('Copy is not available in this browser.');
+  }
  }
 }
 function markCopied(word){
- $$('[data-copy]').forEach(btn=>{
-  const on=btn.dataset.copy===word;
-  btn.classList.toggle('is-copied', on);
-  btn.title=on?'Copied':'Copy';
-  btn.setAttribute('aria-label', on?`Copied ${btn.dataset.copy}`:`Copy ${btn.dataset.copy}`);
+ $$('.copy-wrap').forEach(wrap=>{
+  const btn=wrap.querySelector('[data-copy]');
+  const slug=wrap.querySelector('.copy-slug');
+  const on=btn?.dataset.copy===word;
+  wrap.classList.toggle('is-copied', on);
+  if(btn){
+   btn.classList.toggle('is-copied', on);
+   btn.title=on?'Copied':'Copy';
+   btn.setAttribute('aria-label', on?`Copied ${btn.dataset.copy}`:`Copy ${btn.dataset.copy}`);
+  }
+  if(slug) slug.textContent=on?'Copied':'';
  });
  clearTimeout(markCopied.timer);
  markCopied.timer=setTimeout(()=>{
-  $$('[data-copy]').forEach(btn=>{
-   btn.classList.remove('is-copied');
-   btn.title='Copy';
-   btn.setAttribute('aria-label', `Copy ${btn.dataset.copy}`);
+  $$('.copy-wrap').forEach(wrap=>{
+   const btn=wrap.querySelector('[data-copy]');
+   const slug=wrap.querySelector('.copy-slug');
+   wrap.classList.remove('is-copied');
+   if(btn){
+    btn.classList.remove('is-copied');
+    btn.title='Copy';
+    btn.setAttribute('aria-label', `Copy ${btn.dataset.copy}`);
+   }
+   if(slug) slug.textContent='';
   });
- },1400);
+ },1800);
 }
 function wordHtml(word){
  const letters=`<span class="spell-word">${[...word].map((ch,i)=>{
@@ -107,7 +123,7 @@ function wordHtml(word){
   const title=mark?`${MARK_LABELS[mark]} — tap to change`:`Tap to mark letter ${ch}`;
   return `<button type="button" class="spell-letter${markClass}" data-letter-word="${escapeAttr(word)}" data-letter-index="${i}" title="${escapeAttr(title)}" aria-label="${escapeAttr(title)}">${escapeHtml(ch)}</button>`;
  }).join('')}</span>`;
- return `<span class="word-with-listen">${letters}<button type="button" class="listen-btn" data-listen="${escapeAttr(word)}" title="Listen" aria-label="Listen to ${escapeAttr(word)}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a3.5 3.5 0 0 0-1.8-3.1v6.2A3.5 3.5 0 0 0 16.5 12zm0-7.5v2.1a6 6 0 0 1 0 10.8v2.1a8 8 0 0 0 0-15z"/></svg></button><button type="button" class="copy-btn" data-copy="${escapeAttr(word)}" title="Copy" aria-label="Copy ${escapeAttr(word)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2zm2 0h6a2 2 0 0 1 2 2v6h2V5h-8v2zM6 9v10h8V9H6z"/></svg></button></span>`;
+ return `<span class="word-with-listen">${letters}<button type="button" class="listen-btn" data-listen="${escapeAttr(word)}" title="Listen" aria-label="Listen to ${escapeAttr(word)}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a3.5 3.5 0 0 0-1.8-3.1v6.2A3.5 3.5 0 0 0 16.5 12zm0-7.5v2.1a6 6 0 0 1 0 10.8v2.1a8 8 0 0 0 0-15z"/></svg></button><span class="copy-wrap"><button type="button" class="copy-btn" data-copy="${escapeAttr(word)}" title="Copy" aria-label="Copy ${escapeAttr(word)}"><svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h2zm2 0h6a2 2 0 0 1 2 2v6h2V5h-8v2zM6 9v10h8V9H6z"/></svg><svg class="copy-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 16.2 5.8 12.8l-1.4 1.4 4.8 4.8 10-10-1.4-1.4z"/></svg></button><span class="copy-slug" aria-live="polite"></span></span></span>`;
 }
 function closeLetterMenu(){
  const menu=$('#letterMenu');
