@@ -11,7 +11,7 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=copyfx" />
+    <link rel="stylesheet" href="style.css?v=bookmark" />
   </head>
   <body>
     <div class="app-shell">
@@ -122,7 +122,7 @@
             <div>
               <div class="eyebrow">YOUR WORD BANK</div>
               <h2>Dictionary</h2>
-              <p>Browse every word, its Arabic meaning, and a natural example. Tap a letter to mark spelling notes, Listen to hear the word, or Copy to copy it.</p>
+              <p>Browse every word, its Arabic meaning, and a natural example. Bookmark a row to find it again, tap a letter to mark spelling notes, Listen to hear the word, or Copy to copy it.</p>
             </div>
             <div class="dictionary-total">
               <strong id="dictionaryCount">328</strong><span>words</span>
@@ -143,6 +143,7 @@
               <option value="all">All words</option>
               <option value="learned">Learned</option>
               <option value="review">To review</option>
+              <option value="bookmarked">Bookmarked</option>
             </select>
           </div>
           <div class="table-toolbar">
@@ -153,6 +154,7 @@
             <table>
               <thead>
                 <tr>
+                  <th class="col-bookmark-head"><span class="visually-hidden">Bookmark</span></th>
                   <th>
                     <span class="th-with-toggle"
                       >WORD

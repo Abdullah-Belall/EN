@@ -3,8 +3,10 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const STORAGE_KEY = 'wordwise-progress-v1';
 const SPELLING_KEY = 'wordwise-spelling-marks-v1';
+const BOOKMARK_KEY = 'wordwise-bookmarks-v1';
 let progress = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
 let letterMarks = JSON.parse(localStorage.getItem(SPELLING_KEY) || '{}');
+let bookmarks = JSON.parse(localStorage.getItem(BOOKMARK_KEY) || '{}');
 let currentView = 'dashboard', activeCategory = 'All', mode = 'word', queue = [], index = 0, sessionDone = 0, answered = false, currentWord = null;
 let letterMenuTarget = null;
 const hiddenCols = { word: false, meaning: false };
@@ -34,6 +36,15 @@ function buildCategories(){
  $$('[data-category]').forEach(b=>b.addEventListener('click',()=>{activeCategory=b.dataset.category;$('#categoryFilter').value=activeCategory;setView('dictionary');}));
 }
 function saveLetterMarks(){localStorage.setItem(SPELLING_KEY,JSON.stringify(letterMarks));}
+function saveBookmarks(){localStorage.setItem(BOOKMARK_KEY,JSON.stringify(bookmarks));}
+function isBookmarked(word){return !!bookmarks[word];}
+function toggleBookmark(word){
+ if(bookmarks[word]) delete bookmarks[word];
+ else bookmarks[word]=true;
+ saveBookmarks();
+ renderDictionary();
+}
+const BOOKMARK_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>';
 function speakText(word){return String(word).replace(/[()]/g,' ').replace(/\s+/g,' ').trim();}
 function pickEnglishVoice(){
  const voices=window.speechSynthesis?speechSynthesis.getVoices():[];
@@ -161,12 +172,14 @@ function applyLetterMark(mark){
  closeLetterMenu();
  if(currentView==='dictionary') renderDictionary();
 }
-function cellHtml(col, key, content, attrs=''){
- if(!hiddenCols[col]) return `<td${attrs}>${content}</td>`;
+function cellHtml(col, key, content){
+ const dir=col==='meaning'?' dir="rtl"':'';
+ const base=col==='word'?'col-word':'col-meaning';
+ if(!hiddenCols[col]) return `<td class="${base}"${dir}>${content}</td>`;
  if(revealedCells[col].has(key)){
-  return `<td${attrs} class="cell-peek"><span class="cell-peek-text">${content}</span><button type="button" class="cell-reveal-btn" data-hide-cell="${col}" data-key="${escapeAttr(key)}" title="Hide this cell" aria-label="Hide this cell">◌</button></td>`;
+  return `<td class="${base} cell-peek"${dir}><span class="cell-peek-text">${content}</span><button type="button" class="cell-reveal-btn" data-hide-cell="${col}" data-key="${escapeAttr(key)}" title="Hide this cell" aria-label="Hide this cell">◌</button></td>`;
  }
- return `<td${attrs} class="cell-masked"><button type="button" class="cell-reveal-btn" data-reveal-cell="${col}" data-key="${escapeAttr(key)}" title="Show this cell" aria-label="Show this cell">◉</button></td>`;
+ return `<td class="${base} cell-masked"${dir}><button type="button" class="cell-reveal-btn" data-reveal-cell="${col}" data-key="${escapeAttr(key)}" title="Show this cell" aria-label="Show this cell">◉</button></td>`;
 }
 function syncColHideButtons(){
  $$('[data-hide-col]').forEach(btn=>{
@@ -180,10 +193,11 @@ function syncColHideButtons(){
 }
 function renderDictionary(){
  const q=$('#searchInput').value.trim().toLowerCase(), cat=$('#categoryFilter').value, status=$('#statusFilter').value;
- const list=WORDS.filter(w=>(cat==='All'||w.category===cat)&&(activeCategory==='All'||cat!=='All'||w.category===activeCategory)&&(!q||[w.word,w.meaning,w.example,w.category].join(' ').toLowerCase().includes(q))&&(status==='all'||(status==='learned'?!!progress[w.word]?.learned:!progress[w.word]?.learned)));
+ const list=WORDS.filter(w=>(cat==='All'||w.category===cat)&&(activeCategory==='All'||cat!=='All'||w.category===activeCategory)&&(!q||[w.word,w.meaning,w.example,w.category].join(' ').toLowerCase().includes(q))&&(status==='all'||(status==='bookmarked'?isBookmarked(w.word):status==='learned'?!!progress[w.word]?.learned:!progress[w.word]?.learned)));
  $('#dictionaryBody').innerHTML=list.map(w=>{
-  const key=w.word;
-  return `<tr>${cellHtml('word',key,wordHtml(w.word))}${cellHtml('meaning',key,escapeHtml(w.meaning),' dir="rtl"')}<td>${escapeHtml(w.example)}</td><td><span class="status-chip ${progress[w.word]?.learned?'learned':''}">${progress[w.word]?.learned?'Learned':'To review'}</span><button class="mark-btn" data-mark="${escapeAttr(w.word)}">${progress[w.word]?.learned?'Undo':'✓ Mark'}</button></td></tr>`;
+  const key=w.word, on=isBookmarked(w.word);
+  const bookmark=`<button type="button" class="bookmark-btn${on?' is-on':''}" data-bookmark="${escapeAttr(w.word)}" title="${on?'Remove bookmark':'Bookmark this word'}" aria-label="${on?`Remove bookmark for ${escapeAttr(w.word)}`:`Bookmark ${escapeAttr(w.word)}`}" aria-pressed="${on}">${BOOKMARK_ICON}</button>`;
+  return `<tr class="${on?'is-bookmarked':''}"><td class="col-bookmark">${bookmark}</td>${cellHtml('word',key,wordHtml(w.word))}${cellHtml('meaning',key,escapeHtml(w.meaning))}<td class="col-example">${escapeHtml(w.example)}</td><td class="col-status"><span class="status-chip ${progress[w.word]?.learned?'learned':''}">${progress[w.word]?.learned?'Learned':'To review'}</span><button class="mark-btn" data-mark="${escapeAttr(w.word)}">${progress[w.word]?.learned?'Undo':'✓ Mark'}</button></td></tr>`;
  }).join('');
  $('#emptyState').classList.toggle('hidden',list.length>0);$('#showingCount').textContent=`Showing ${list.length} of ${WORDS.length} words`;
  syncColHideButtons();
@@ -245,6 +259,14 @@ $$('[data-rating]').forEach(b=>b.addEventListener('click',()=>rate(b.dataset.rat
 $$('.mode-tab').forEach(b=>b.addEventListener('click',()=>{$$('.mode-tab').forEach(x=>x.classList.toggle('active',x===b));mode=b.dataset.mode;startSession();}));
 $('#shuffleBtn').addEventListener('click',startSession);$('#restartSession').addEventListener('click',startSession);
 $('#dictionaryBody').addEventListener('click',e=>{
+ const bookmark=e.target.closest('[data-bookmark]');
+ if(bookmark){
+  e.preventDefault();
+  e.stopPropagation();
+  closeLetterMenu();
+  toggleBookmark(bookmark.dataset.bookmark);
+  return;
+ }
  const listen=e.target.closest('[data-listen]');
  if(listen){
   e.preventDefault();
