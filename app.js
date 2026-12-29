@@ -175,11 +175,26 @@ function applyLetterMark(mark){
 function cellHtml(col, key, content){
  const dir=col==='meaning'?' dir="rtl"':'';
  const base=col==='word'?'col-word':'col-meaning';
- if(!hiddenCols[col]) return `<td class="${base}"${dir}>${content}</td>`;
- if(revealedCells[col].has(key)){
-  return `<td class="${base} cell-peek"${dir}><span class="cell-peek-text">${content}</span><button type="button" class="cell-reveal-btn" data-hide-cell="${col}" data-key="${escapeAttr(key)}" title="Hide this cell" aria-label="Hide this cell">◌</button></td>`;
- }
- return `<td class="${base} cell-masked"${dir}><button type="button" class="cell-reveal-btn" data-reveal-cell="${col}" data-key="${escapeAttr(key)}" title="Show this cell" aria-label="Show this cell">◉</button></td>`;
+ if(!hiddenCols[col]) return `<td class="${base}"${dir}>${content}<span class="cell-toggle-spacer" aria-hidden="true"></span></td>`;
+ const revealed=revealedCells[col].has(key);
+ const state=revealed?'cell-peek':'cell-masked';
+ const action=revealed?`data-hide-cell="${col}"`:`data-reveal-cell="${col}"`;
+ const title=revealed?'Hide this cell':'Show this cell';
+ const icon=revealed?'◌':'◉';
+ const secretClass=revealed?'cell-secret':'cell-secret is-concealed';
+ return `<td class="${base} ${state}"${dir}><span class="${secretClass}"${revealed?'':' aria-hidden="true"'}>${content}</span><button type="button" class="cell-reveal-btn" ${action} data-key="${escapeAttr(key)}" title="${title}" aria-label="${title}">${icon}</button></td>`;
+}
+function refreshHiddenCell(btn, reveal){
+ const col=reveal?btn.dataset.revealCell:btn.dataset.hideCell, key=btn.dataset.key;
+ if(reveal) revealedCells[col].add(key);
+ else revealedCells[col].delete(key);
+ const entry=WORDS.find(w=>w.word===key);
+ const td=btn.closest('td');
+ if(!entry||!td){renderDictionary();return;}
+ const content=col==='word'?wordHtml(entry.word):escapeHtml(entry.meaning);
+ const tpl=document.createElement('template');
+ tpl.innerHTML=cellHtml(col,key,content).trim();
+ td.replaceWith(tpl.content.firstElementChild);
 }
 function syncColHideButtons(){
  $$('[data-hide-col]').forEach(btn=>{
@@ -202,8 +217,6 @@ function renderDictionary(){
  $('#emptyState').classList.toggle('hidden',list.length>0);$('#showingCount').textContent=`Showing ${list.length} of ${WORDS.length} words`;
  syncColHideButtons();
  $$('[data-mark]').forEach(b=>b.addEventListener('click',()=>{const word=b.dataset.mark;progress[word]=progress[word]||{};progress[word].learned=!progress[word].learned;save();renderDictionary();}));
- $$('[data-reveal-cell]').forEach(b=>b.addEventListener('click',()=>{revealedCells[b.dataset.revealCell].add(b.dataset.key);renderDictionary();}));
- $$('[data-hide-cell]').forEach(b=>b.addEventListener('click',()=>{revealedCells[b.dataset.hideCell].delete(b.dataset.key);renderDictionary();}));
  closeLetterMenu();
 }
 function startSession(){
@@ -250,7 +263,9 @@ $$('[data-hide-col]').forEach(btn=>btn.addEventListener('click',()=>{
  const col=btn.dataset.hideCol;
  hiddenCols[col]=!hiddenCols[col];
  if(!hiddenCols[col]) revealedCells[col].clear();
+ const y=window.scrollY;
  renderDictionary();
+ window.scrollTo(0,y);
 }));
 $('#searchInput').addEventListener('input',renderDictionary);$('#categoryFilter').addEventListener('change',()=>{activeCategory='All';renderDictionary();});$('#statusFilter').addEventListener('change',renderDictionary);
 $('#clearFilters').addEventListener('click',()=>{$('#searchInput').value='';$('#categoryFilter').value='All';$('#statusFilter').value='all';activeCategory='All';renderDictionary();});
@@ -259,6 +274,14 @@ $$('[data-rating]').forEach(b=>b.addEventListener('click',()=>rate(b.dataset.rat
 $$('.mode-tab').forEach(b=>b.addEventListener('click',()=>{$$('.mode-tab').forEach(x=>x.classList.toggle('active',x===b));mode=b.dataset.mode;startSession();}));
 $('#shuffleBtn').addEventListener('click',startSession);$('#restartSession').addEventListener('click',startSession);
 $('#dictionaryBody').addEventListener('click',e=>{
+ const revealBtn=e.target.closest('[data-reveal-cell],[data-hide-cell]');
+ if(revealBtn){
+  e.preventDefault();
+  e.stopPropagation();
+  closeLetterMenu();
+  refreshHiddenCell(revealBtn, revealBtn.hasAttribute('data-reveal-cell'));
+  return;
+ }
  const bookmark=e.target.closest('[data-bookmark]');
  if(bookmark){
   e.preventDefault();
